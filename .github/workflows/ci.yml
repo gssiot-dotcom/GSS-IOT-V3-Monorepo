@@ -91,7 +91,8 @@ jobs:
       - run: pnpm --filter @gss-iot/contracts build
       - run: pnpm --filter @gss-iot/ui build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm --filter web test:e2e -- bootstrap.spec.ts
+      # pnpm forwards a literal "--", which made Playwright ignore the file filter.
+      - run: pnpm --filter web test:e2e bootstrap.spec.ts
 
   container-build:
     needs: quality
