@@ -1098,4 +1098,23 @@ export const ko = {
   "status.warning": "경고",
   "table.pageSize": "페이지당 행 수",
   "table.range": "{from}-{to} / 총 {total}건",
+  "webPush.description": "경보가 나면 이 기기로 휴대폰 알림을 받습니다. 기기마다 따로 켜야 합니다.",
+  "webPush.disable": "이 기기 알림 끄기",
+  "webPush.disabledFeedback": "이 기기의 휴대폰 알림을 껐습니다.",
+  "webPush.enable": "이 기기에서 알림 받기",
+  "webPush.enabledFeedback": "이 기기에서 휴대폰 알림을 받습니다. 테스트 알림으로 확인해 보세요.",
+  "webPush.error": "휴대폰 알림 설정에 실패했습니다. 다시 시도해 주세요.",
+  "webPush.iosInstall":
+    "아이폰·아이패드는 사파리에서 공유 버튼 → '홈 화면에 추가'로 앱을 설치한 뒤, 설치한 앱에서 다시 켜 주세요. (iOS 16.4 이상)",
+  "webPush.permissionDenied":
+    "알림 권한이 차단되어 있습니다. 브라우저 또는 휴대폰 설정에서 이 사이트의 알림을 허용해 주세요.",
+  "webPush.serverDisabled": "서버에 휴대폰 알림이 아직 설정되지 않았습니다. 관리자에게 문의하세요.",
+  "webPush.statusOff": "꺼짐",
+  "webPush.statusOn": "켜짐",
+  "webPush.test": "테스트 알림 보내기",
+  "webPush.testNotDelivered": "테스트 알림을 보내지 못했습니다. 이 기기에서 알림을 다시 켜 주세요.",
+  "webPush.testSent": "테스트 알림을 보냈습니다. 잠시 후 휴대폰을 확인하세요.",
+  "webPush.title": "휴대폰 알림",
+  "webPush.unsupported":
+    "이 브라우저는 휴대폰 알림을 지원하지 않습니다. 안드로이드는 크롬, 아이폰은 사파리를 사용해 주세요.",
 } as const satisfies TranslationCatalog;

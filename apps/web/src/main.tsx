@@ -21,6 +21,13 @@ function LocalizedApplication() {
   );
 }
 
+// Keeps the push service worker current after each release; it caches nothing.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <LocaleProvider>
