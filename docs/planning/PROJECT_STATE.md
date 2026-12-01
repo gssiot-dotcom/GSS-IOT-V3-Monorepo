@@ -16,6 +16,11 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-01 monitoring order and web dev fix: Admin/Company monitoring node lists are ordered
+  by risk (danger, warning, caution, offline, unconfigured, safe, then node number; see
+  DEC-2026-12-01-01). The Vite dev server pre-bundles the CommonJS `@gss-iot/contracts` build,
+  fixing the blank dev/Playwright shell present since 2026-08-04, and CI web-smoke runs only
+  `bootstrap.spec.ts`.
 - 2026-11-24 security-office gateway linkage: `SECURITY_OFFICE_GATEWAY` devices now mirror the
   highest caution/warning/danger state of every eligible node in their construction site (Area)
   through system-originated cmd 3 commands (levels 1/2/3, clear = `alarmActive=false`,

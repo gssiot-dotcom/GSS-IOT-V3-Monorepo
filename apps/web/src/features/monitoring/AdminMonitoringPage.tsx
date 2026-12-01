@@ -52,6 +52,7 @@ import { NodeDetailDrawer } from "./components/NodeDetailDrawer";
 import { NodeStateCard } from "./components/NodeStateCard";
 import { MonitoringViewToggle } from "./components/MonitoringViewToggle";
 import { useNodeHistoryRange } from "./components/useNodeHistoryRange";
+import { sortNodeStatesBySeverity } from "./node-state-order";
 import {
   isCanonicalNodeType,
   nodeTypeOrder,
@@ -281,7 +282,10 @@ export function AdminMonitoringPage() {
       ),
     [areaId, companyId, options?.buildings],
   );
-  const states = nodeResponse?.states ?? [];
+  const states = useMemo(
+    () => sortNodeStatesBySeverity(nodeResponse?.states ?? []),
+    [nodeResponse?.states],
+  );
   const stateRows = useMemo<StateRow[]>(
     () => states.map((state) => ({ ...state, id: state.nodeId })),
     [states],

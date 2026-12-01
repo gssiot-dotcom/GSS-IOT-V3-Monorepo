@@ -72,6 +72,7 @@ import { NodeDetailDrawer } from "./components/NodeDetailDrawer";
 import { NodeStateCard } from "./components/NodeStateCard";
 import { MonitoringViewToggle } from "./components/MonitoringViewToggle";
 import { useNodeHistoryRange } from "./components/useNodeHistoryRange";
+import { sortNodeStatesBySeverity } from "./node-state-order";
 
 const EMPTY_FAULT_FILTER_NODES: FaultFilterGatewayGroup["nodeTypes"][number]["nodes"] = [];
 
@@ -369,7 +370,11 @@ export function NodeTypeMonitoringPage() {
   const faultFilters = faultFiltersQuery.data;
 
   const rows = useMemo<StateRow[]>(
-    () => response?.states.map((state) => ({ ...state, id: state.nodeId })) ?? [],
+    () =>
+      sortNodeStatesBySeverity(response?.states ?? []).map((state) => ({
+        ...state,
+        id: state.nodeId,
+      })),
     [response],
   );
   const statusCounts = rows.reduce<Record<string, number>>((counts, row) => {

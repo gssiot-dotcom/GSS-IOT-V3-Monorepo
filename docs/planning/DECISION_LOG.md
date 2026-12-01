@@ -1618,3 +1618,17 @@ real office gateway is pending.
 `apps/api/src/modules/gateway-commands/gateway-commands.service.ts`,
 `apps/api/src/modules/monitoring/*`, `packages/config/src/env.ts`, env examples and deployment
 renderer/workflow, unit and E2E tests, planning documents.
+
+## DEC-2026-12-01-01 — Monitoring node lists are ordered by risk (ACCEPTED)
+
+**Context:** Before the POSCO installation the product owner asked for monitoring node lists to
+show the most dangerous nodes at the top instead of node-number order.
+
+**Decision:** Admin and Company monitoring tables, cards and mobile lists order nodes by
+`danger`, `warning`, `caution`, `offline`, `unconfigured`, `safe`, then by natural node number.
+OFFLINE ranks above SAFE because a silent node still needs attention. Ordering is presentation
+only and is recomputed from the realtime-updated cache, so a node moves as soon as its state
+changes. API ordering and contracts are unchanged.
+
+**Files affected:** `apps/web/src/features/monitoring/node-state-order.ts`, Admin/Company
+monitoring pages, web unit tests.
