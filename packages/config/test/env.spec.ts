@@ -42,6 +42,37 @@ describe("loadApiEnv", () => {
     ).toThrow();
   });
 
+  it("treats Web Push as optional but requires the VAPID keys and subject together", () => {
+    const base = {
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/gss_iot_v3",
+      GSS_SUPER_ADMIN_EMAIL: "admin@example.com",
+      GSS_SUPER_ADMIN_PASSWORD: "change-this-super-admin-password",
+      JWT_ACCESS_SECRET: "test-only-access-secret-that-is-at-least-32-characters",
+      JWT_REFRESH_SECRET: "test-only-refresh-secret-that-is-at-least-32-characters",
+      MQTT_BROKER_URL: "mqtt://localhost:1883",
+      MQTT_TOPIC_BASE: "GSSIOT/test",
+      NODE_ENV: "test",
+    };
+    const complete = {
+      WEB_PUSH_SUBJECT: "https://example.com",
+      WEB_PUSH_VAPID_PRIVATE_KEY: "test-private-key",
+      WEB_PUSH_VAPID_PUBLIC_KEY: "test-public-key",
+    };
+
+    expect(loadApiEnv(base).WEB_PUSH_VAPID_PUBLIC_KEY).toBeUndefined();
+    expect(
+      loadApiEnv({
+        ...base,
+        WEB_PUSH_SUBJECT: "",
+        WEB_PUSH_VAPID_PRIVATE_KEY: "",
+        WEB_PUSH_VAPID_PUBLIC_KEY: "",
+      }).WEB_PUSH_SUBJECT,
+    ).toBeUndefined();
+    expect(loadApiEnv({ ...base, ...complete }).WEB_PUSH_VAPID_PUBLIC_KEY).toBe("test-public-key");
+    expect(() => loadApiEnv({ ...base, ...complete, WEB_PUSH_VAPID_PRIVATE_KEY: "" })).toThrow();
+    expect(() => loadApiEnv({ ...base, ...complete, WEB_PUSH_SUBJECT: "example.com" })).toThrow();
+  });
+
   it("validates required infrastructure configuration", () => {
     const env = loadApiEnv({
       DATABASE_URL: "postgresql://user:pass@localhost:5432/gss_iot_v3",

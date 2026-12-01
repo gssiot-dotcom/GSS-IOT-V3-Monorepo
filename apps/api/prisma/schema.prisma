@@ -867,11 +867,32 @@ model CompanyUser {
   alarmRecipientPolicies AlarmRecipientPolicy[]          @relation("AlarmPolicySpecificUser")
   alarmNotifications     AlarmNotification[]
   refreshSessions        RefreshSession[]
+  webPushSubscriptions   WebPushSubscription[]
   createdAt              DateTime                        @default(now())
   updatedAt              DateTime                        @updatedAt
 
   @@index([companyId, isActive, name, id])
   @@index([companyId, deletedAt, isActive, name, id])
+}
+
+/// One browser/device Web Push subscription owned by a Company user. Endpoints are globally
+/// unique; re-subscribing the same device under another login moves the row to that user.
+model WebPushSubscription {
+  id            String      @id @default(uuid()) @db.Uuid
+  companyUserId String      @db.Uuid
+  companyUser   CompanyUser @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+  endpoint      String      @unique
+  p256dh        String
+  auth          String
+  locale        String      @default("ko")
+  userAgent     String?
+  lastSuccessAt DateTime?
+  lastFailureAt DateTime?
+  failureCount  Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([companyUserId])
 }
 
 model RefreshSession {

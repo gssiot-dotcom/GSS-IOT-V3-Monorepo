@@ -13,6 +13,8 @@ import type { Prisma } from "@prisma/client";
 import { AUTH_CONTEXT } from "../../common/auth.types";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PermissionResolverService } from "../rbac/permission-resolver.service";
+import { readAlarmPushInput } from "../web-push/web-push-message";
+import { WebPushService } from "../web-push/web-push.service";
 import { AlarmDomainEventsService } from "./alarm-domain-events.service";
 import { AlarmRealtimeService } from "./alarm-realtime.service";
 
@@ -50,6 +52,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
     @Inject(PermissionResolverService) private readonly permissions: PermissionResolverService,
     @Inject(AlarmDomainEventsService) private readonly domainEvents: AlarmDomainEventsService,
     @Inject(AlarmRealtimeService) private readonly realtime: AlarmRealtimeService,
+    @Inject(WebPushService) private readonly webPush: WebPushService,
   ) {}
 
   onModuleInit(): void {
@@ -223,6 +226,70 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
         unreadCount: await this.unreadCount(notification.recipientUserId),
       });
     }
+
+    if (
+      notification.recipientUserId &&
+      result.notificationStatus === AlarmNotificationStatus.SENT &&
+      (notification.channel === AlarmChannel.IN_APP ||
+        notification.channel === AlarmChannel.WEB_PUSH)
+    ) {
+      await this.pushToDevices({
+        alarmEventId: notification.alarmEventId,
+        attemptNumber,
+        notificationId,
+        recipientUserId: notification.recipientUserId,
+        templateSnapshot: notification.templateSnapshot,
+      });
+    }
+  }
+
+  /**
+   * Mirrors a stored alarm notification to the phones the recipient enabled. Push failures are
+   * logged as WEB_PUSH delivery attempts but never change the stored notification outcome.
+   */
+  private async pushToDevices(input: {
+    alarmEventId: string;
+    attemptNumber: number;
+    notificationId: string;
+    recipientUserId: string;
+    templateSnapshot: Prisma.JsonValue;
+  }): Promise<void> {
+    const message = readAlarmPushInput(input.alarmEventId, input.templateSnapshot);
+    if (!message || !this.webPush.isConfigured()) return;
+    const startedAt = new Date();
+    try {
+      const summary = await this.webPush.sendAlarm(input.recipientUserId, message);
+      if (summary.devices === 0) return;
+      await this.prisma.alarmDeliveryLog.create({
+        data: {
+          attemptNumber: input.attemptNumber,
+          channel: AlarmChannel.WEB_PUSH,
+          completedAt: new Date(),
+          errorCode: summary.delivered > 0 ? null : "WEB_PUSH_NOT_DELIVERED",
+          errorMessage:
+            summary.delivered > 0 ? null : "No subscribed device accepted the push message.",
+          notificationId: input.notificationId,
+          providerKey: "web_push",
+          retryable: false,
+          sanitizedRequestMetadata: { devices: summary.devices },
+          sanitizedResponseMetadata: {
+            delivered: summary.delivered,
+            failed: summary.failed,
+            removed: summary.removed,
+          },
+          startedAt,
+          status:
+            summary.delivered > 0
+              ? AlarmDeliveryAttemptStatus.SENT
+              : AlarmDeliveryAttemptStatus.FAILED,
+        },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Web Push mirror failed notificationId=${input.notificationId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   providerStatuses() {
@@ -232,7 +299,13 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
         { channel: AlarmChannel.SMS, configured: false, providerKey: "unconfigured_sms" },
         { channel: AlarmChannel.TELEGRAM, configured: false, providerKey: "unconfigured_telegram" },
         { channel: AlarmChannel.EMAIL, configured: false, providerKey: "unconfigured_email" },
-        { channel: AlarmChannel.WEB_PUSH, configured: false, providerKey: "unconfigured_web_push" },
+        this.webPush.isConfigured()
+          ? { channel: AlarmChannel.WEB_PUSH, configured: true, providerKey: "web_push" }
+          : {
+              channel: AlarmChannel.WEB_PUSH,
+              configured: false,
+              providerKey: "unconfigured_web_push",
+            },
       ],
     };
   }
@@ -487,7 +560,12 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
       };
     }
 
-    if (notification.channel === AlarmChannel.IN_APP) {
+    // WEB_PUSH notifications are stored in the inbox exactly like IN_APP ones; the device push
+    // is mirrored after the stored outcome commits (see pushToDevices).
+    const storedInInbox =
+      notification.channel === AlarmChannel.IN_APP ||
+      (notification.channel === AlarmChannel.WEB_PUSH && this.webPush.isConfigured());
+    if (storedInInbox) {
       const sentAt = new Date();
       return {
         errorCode: null,
@@ -497,7 +575,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
         logStatus: AlarmDeliveryAttemptStatus.SENT,
         nextAttemptAt: null,
         notificationStatus: AlarmNotificationStatus.SENT,
-        providerKey: "in_app",
+        providerKey: notification.channel === AlarmChannel.WEB_PUSH ? "web_push_inbox" : "in_app",
         requestMetadata: { channel: notification.channel },
         responseMetadata: { stored: true },
         retryable: false,
@@ -522,9 +600,11 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
   }
 
   private destinationMetadata(channel: AlarmChannel) {
-    return channel === AlarmChannel.IN_APP
-      ? { type: "in_app" }
-      : { configured: false, type: channel.toLowerCase() };
+    if (channel === AlarmChannel.IN_APP) return { type: "in_app" };
+    if (channel === AlarmChannel.WEB_PUSH && this.webPush.isConfigured()) {
+      return { configured: true, type: "web_push" };
+    }
+    return { configured: false, type: channel.toLowerCase() };
   }
 
   private async emitBadge(userId: string): Promise<void> {

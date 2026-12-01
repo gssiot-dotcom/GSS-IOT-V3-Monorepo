@@ -1632,3 +1632,38 @@ changes. API ordering and contracts are unchanged.
 
 **Files affected:** `apps/web/src/features/monitoring/node-state-order.ts`, Admin/Company
 monitoring pages, web unit tests.
+
+## DEC-2026-12-01-02 — Phone alarm notifications through Web Push (ACCEPTED)
+
+**Context:** Before the POSCO installation the product owner asked for alarm notifications on
+phones even when the web app is closed. There is no native app; `AlarmChannel.WEB_PUSH` existed
+only as an unconfigured provider stub.
+
+**Decision:**
+
+- The Company web app is installable (manifest, icons) and registers a notification-only service
+  worker with no fetch handler or offline cache.
+- Delivery is device opt-in: a Company user enables "phone notifications" per device on
+  `/company/notifications`, which stores a `WebPushSubscription` (endpoint, keys, locale) for that
+  user. Re-subscribing an endpoint under another login moves it to the current user.
+- Recipients are unchanged: whenever an IN_APP or WEB_PUSH alarm notification is stored as SENT
+  for a recipient resolved by position + scope, it is mirrored to all of that user's subscribed
+  devices. WEB_PUSH policies therefore behave like IN_APP plus push. Push results are recorded as a
+  `WEB_PUSH` `AlarmDeliveryLog` row and never change the stored notification outcome; 404/410
+  subscriptions are deleted.
+- Push copy is rendered server-side in the device's stored locale (Korean default), e.g.
+  `[위험] {building} · 노드 {node}`, and opens `/company/alarms/{id}`. A test-send endpoint lets
+  installers verify a device without raising an alarm.
+- VAPID keys come from `WEB_PUSH_SUBJECT`, `WEB_PUSH_VAPID_PUBLIC_KEY` and the secret
+  `WEB_PUSH_VAPID_PRIVATE_KEY`; all three or none. Without them Web Push stays disabled and the UI
+  says so.
+
+**Consequences:** Forward migration `20261201120000_web_push_subscriptions` adds one table with a
+cascading CompanyUser FK; no seed change. iPhone/iPad delivery requires iOS 16.4+ and the app added
+to the home screen. Logging out does not remove a device subscription. GSS administrators are not
+alarm recipients, so the Admin portal has no device settings. Push attempts are single-shot; the
+general notification retry sweeper gap still applies.
+
+**Files affected:** `apps/api/src/modules/web-push/*`, alarm notification dispatch, Prisma schema
+and migration, `packages/config`, Web service worker/manifest/icons/settings card, env examples,
+deployment renderer/workflow, unit and E2E tests, planning documents.

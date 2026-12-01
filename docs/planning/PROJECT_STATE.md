@@ -16,6 +16,11 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-01 phone alarm notifications: Company users can enable Web Push per device on
+  `/company/notifications`; stored IN_APP/WEB_PUSH alarm notifications are mirrored to every
+  subscribed device with a server-rendered localized message and a test-send action
+  (DEC-2026-12-01-02). Forward migration `20261201120000_web_push_subscriptions`; production
+  needs the `WEB_PUSH_*` VAPID values before it is enabled.
 - 2026-12-01 monitoring order and web dev fix: Admin/Company monitoring node lists are ordered
   by risk (danger, warning, caution, offline, unconfigured, safe, then node number; see
   DEC-2026-12-01-01). The Vite dev server pre-bundles the CommonJS `@gss-iot/contracts` build,

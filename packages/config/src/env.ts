@@ -6,6 +6,10 @@ const assetStorageProviderSchema = z.enum(["memory", "local", "s3"]);
 const reportStorageProviderSchema = z.enum(["memory", "local", "s3"]);
 const optionalBooleanStringSchema = z.enum(["true", "false", "1", "0"]).optional();
 
+function emptyToUndefined(value: unknown): unknown {
+  return value === "" ? undefined : value;
+}
+
 const booleanStringSchema = z
   .enum(["true", "false", "1", "0"])
   .optional()
@@ -115,12 +119,37 @@ const rawApiEnvSchema = z
       .min(1)
       .max(100_000)
       .default(10_000),
+    WEB_PUSH_SUBJECT: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(
+          /^(mailto:\S+|https:\/\/\S+)$/,
+          "WEB_PUSH_SUBJECT must be a mailto: or https:// URL.",
+        )
+        .optional(),
+    ),
+    WEB_PUSH_VAPID_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    WEB_PUSH_VAPID_PUBLIC_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   })
   .superRefine((env, context) => {
     const cookieSecure =
       env.AUTH_COOKIE_SECURE === undefined
         ? env.NODE_ENV === "production"
         : env.AUTH_COOKIE_SECURE === "true" || env.AUTH_COOKIE_SECURE === "1";
+    const webPushValues = [
+      env.WEB_PUSH_SUBJECT,
+      env.WEB_PUSH_VAPID_PRIVATE_KEY,
+      env.WEB_PUSH_VAPID_PUBLIC_KEY,
+    ];
+    if (webPushValues.some(Boolean) && !webPushValues.every(Boolean)) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "WEB_PUSH_SUBJECT, WEB_PUSH_VAPID_PUBLIC_KEY and WEB_PUSH_VAPID_PRIVATE_KEY must be set together.",
+        path: ["WEB_PUSH_VAPID_PUBLIC_KEY"],
+      });
+    }
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
       context.addIssue({
         code: "custom",
