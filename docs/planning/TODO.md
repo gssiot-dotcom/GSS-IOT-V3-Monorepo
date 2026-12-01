@@ -304,6 +304,13 @@
 - [ ] Exclude `SECURITY_OFFICE_GATEWAY` from building alarm-level cmd 4 fan-out and node
       provisioning selectors (separate follow-up).
 
+## 2026-12-01 POSCO installation preparation
+
+- [x] Order Admin/Company monitoring node lists by risk with natural node-number ties.
+- [x] Fix the blank Vite dev/Playwright shell caused by the CommonJS contracts build and run
+      only the bootstrap smoke in CI.
+- [ ] Deliver alarm notifications to phones through Web Push (PWA, subscriptions, provider).
+
 ## Deferred
 
 Production execution, destructive partitioning/retention, legacy migration, live cmd 4/cmd 5
