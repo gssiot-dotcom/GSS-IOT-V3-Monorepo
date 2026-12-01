@@ -65,6 +65,7 @@ import { hasPermission } from "../../shared/rbac/has-permission";
 import { useApiMutation, useApiQuery } from "../../shared/query/api-query";
 import { portalDomainKey, portalQueryKey } from "../../shared/query/query-keys";
 import { useCollectionSearchParams } from "../../shared/url/collection-search-params";
+import { WebPushSettingsCard } from "./WebPushSettingsCard";
 
 type BasePath = "/admin" | "/company";
 
@@ -1508,6 +1509,7 @@ function NotificationsPage({ basePath }: { basePath: BasePath }) {
           </Button>
         }
       />
+      {basePath === "/company" ? <WebPushSettingsCard /> : null}
       <CollectionPagination
         actions={
           notifications.length ? (

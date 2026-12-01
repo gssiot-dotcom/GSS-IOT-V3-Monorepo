@@ -1108,4 +1108,27 @@ export const en = {
   "status.warning": "Warning",
   "table.pageSize": "Rows per page",
   "table.range": "{from}-{to} of {total}",
+  "webPush.description":
+    "Receive phone notifications on this device when an alarm occurs. Enable it on each device.",
+  "webPush.disable": "Disable on this device",
+  "webPush.disabledFeedback": "Phone notifications are disabled on this device.",
+  "webPush.enable": "Enable on this device",
+  "webPush.enabledFeedback":
+    "This device now receives phone notifications. Send a test notification to confirm.",
+  "webPush.error": "Phone notifications could not be configured. Please try again.",
+  "webPush.iosInstall":
+    "On iPhone or iPad, open Safari, tap Share → 'Add to Home Screen', then enable notifications in the installed app. (iOS 16.4 or later)",
+  "webPush.permissionDenied":
+    "Notifications are blocked. Allow notifications for this site in the browser or phone settings.",
+  "webPush.serverDisabled":
+    "Phone notifications are not configured on the server yet. Contact an administrator.",
+  "webPush.statusOff": "Off",
+  "webPush.statusOn": "On",
+  "webPush.test": "Send test notification",
+  "webPush.testNotDelivered":
+    "The test notification could not be delivered. Enable notifications on this device again.",
+  "webPush.testSent": "Test notification sent. Check your phone in a moment.",
+  "webPush.title": "Phone notifications",
+  "webPush.unsupported":
+    "This browser does not support phone notifications. Use Chrome on Android or Safari on iPhone.",
 } as const;
