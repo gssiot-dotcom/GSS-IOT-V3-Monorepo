@@ -75,6 +75,9 @@ Variables:
 - all `NODE_OFFLINE_*`, `SECURITY_OFFICE_ALARM_SWEEP_*`, `DELETION_WORKER_*` and
   `SENSOR_RETENTION_*` values (the security-office sweep defaults to enabled every 30 seconds
   when the variables are absent)
+- optional Web Push: variables `WEB_PUSH_SUBJECT` and `WEB_PUSH_VAPID_PUBLIC_KEY`, secret
+  `WEB_PUSH_VAPID_PRIVATE_KEY` (all three or none; keep the key pair stable, because rotating it
+  invalidates every existing phone subscription)
 - `VITE_API_BASE_URL`, `VITE_AUTH_CSRF_COOKIE_NAME`
 
 Deployment-control credentials are not application env values: `APP_EC2_HOST`, `APP_EC2_USER`,

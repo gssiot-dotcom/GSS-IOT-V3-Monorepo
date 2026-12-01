@@ -309,7 +309,10 @@
 - [x] Order Admin/Company monitoring node lists by risk with natural node-number ties.
 - [x] Fix the blank Vite dev/Playwright shell caused by the CommonJS contracts build and run
       only the bootstrap smoke in CI.
-- [ ] Deliver alarm notifications to phones through Web Push (PWA, subscriptions, provider).
+- [x] Deliver alarm notifications to phones through Web Push (installable web app,
+      notification-only service worker, per-device subscriptions, dispatch mirror, test send).
+- [ ] Configure production `WEB_PUSH_*` VAPID values, deploy migrate → API → Web and verify on
+      an Android phone and a home-screen-installed iPhone.
 
 ## Deferred
 
