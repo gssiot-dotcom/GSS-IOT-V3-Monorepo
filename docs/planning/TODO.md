@@ -313,6 +313,8 @@
       notification-only service worker, per-device subscriptions, dispatch mirror, test send).
 - [x] Detect in-app browsers with an external-browser handoff, remind Company devices to enable
       phone notifications and re-bind existing subscriptions on every app open.
+- [x] Restore the persistent refresh session when the installed app reopens (auto login) and
+      preselect the last login type.
 - [ ] Configure production `WEB_PUSH_*` VAPID values, deploy migrate → API → Web and verify on
       an Android phone and a home-screen-installed iPhone.
 

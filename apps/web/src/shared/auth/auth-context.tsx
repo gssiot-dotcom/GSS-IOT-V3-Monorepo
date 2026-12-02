@@ -23,7 +23,34 @@ interface AuthContextValue {
 }
 
 const AuthContextValue = createContext<AuthContextValue | undefined>(undefined);
+/**
+ * Only the non-sensitive context name is kept on the device; credentials stay in HttpOnly
+ * cookies. It lives in localStorage so reopening the installed app (which starts at "/") can
+ * restore the 30-day refresh session instead of asking for a new login. A context written to
+ * sessionStorage by earlier releases is still honoured once and then migrated.
+ */
 const storageKey = "gss-iot-v3-auth-context";
+/** Remembers which login type to preselect; survives logout and contains no credentials. */
+export const lastLoginContextStorageKey = "gss-iot-v3-last-login-context";
+
+function parseStoredContext(raw: string | null): AuthContext | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as { context?: unknown };
+    if (parsed.context === "gss-admin" || parsed.context === "company-user") return parsed.context;
+  } catch {
+    // Ignore malformed client-side state and force a clean login.
+  }
+  return undefined;
+}
+
+function readStorage(storage: Storage, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 function readStoredContext(): AuthContext | undefined {
   if (typeof window === "undefined") return undefined;
@@ -31,26 +58,38 @@ function readStoredContext(): AuthContext | undefined {
   if (window.location.pathname.startsWith("/admin")) return "gss-admin";
   if (window.location.pathname.startsWith("/company")) return "company-user";
 
-  const raw = window.sessionStorage.getItem(storageKey);
-  if (!raw) return undefined;
+  const context =
+    parseStoredContext(readStorage(window.localStorage, storageKey)) ??
+    parseStoredContext(readStorage(window.sessionStorage, storageKey));
+  if (context) return context;
 
-  try {
-    const parsed = JSON.parse(raw) as { context?: unknown };
-    if (parsed.context === "gss-admin" || parsed.context === "company-user") return parsed.context;
-  } catch {
-    // Ignore malformed client-side state and force a clean login.
-  }
-
-  window.sessionStorage.removeItem(storageKey);
+  clearStoredContext();
   return undefined;
 }
 
 function writeStoredContext(context: AuthContext): void {
-  window.sessionStorage.setItem(storageKey, JSON.stringify({ context }));
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify({ context }));
+    window.localStorage.setItem(lastLoginContextStorageKey, JSON.stringify({ context }));
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Storage can be unavailable in private browsing; the session then lasts for this view.
+  }
 }
 
 function clearStoredContext(): void {
-  window.sessionStorage.removeItem(storageKey);
+  try {
+    window.localStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+}
+
+/** The login type used last on this device, used to preselect the login form. */
+export function readLastLoginContext(): AuthContext | undefined {
+  if (typeof window === "undefined") return undefined;
+  return parseStoredContext(readStorage(window.localStorage, lastLoginContextStorageKey));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

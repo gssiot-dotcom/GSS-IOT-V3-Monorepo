@@ -2198,7 +2198,8 @@ authoritative.
 ## 21. HttpOnly session, local-time range and scoped-overview addendum (2026-08-01)
 
 Browser authentication uses separate short-lived access and long-lived rotating refresh JWTs in
-HttpOnly cookies. Only the non-sensitive auth context is retained in `sessionStorage`. GSS Admin and
+HttpOnly cookies. Only the non-sensitive auth context name is retained on the device (`localStorage`
+since DEC-2026-12-02-01, so the installed app can restore the refresh session). GSS Admin and
 Company User audiences, token versions and active-principal checks remain separate. Unsafe HTTP
 requests require a readable CSRF cookie plus matching `X-CSRF-Token`, and an Origin/Referer in the
 configured CORS allowlist when either header is present. REST and Socket.IO read the access token

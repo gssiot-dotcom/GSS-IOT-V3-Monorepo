@@ -1673,3 +1673,26 @@ external-browser handoff (KakaoTalk `openExternal`, Android Chrome intent), the 
 shows a dismissible enable reminder on capable devices without a subscription, and an existing
 device subscription is re-registered for the signed-in user once per app session. iPhone and
 Android delivery stays on Web Push until a native app push channel is approved.
+
+## DEC-2026-12-02-01 — Auto login from the persistent refresh session (ACCEPTED)
+
+**Context:** Field users had to sign in every time they reopened the browser or the installed web
+app. The HttpOnly refresh cookie already lives for an absolute 30 days, but the client kept the
+non-sensitive auth context name only in `sessionStorage`, which is cleared when the app closes.
+The installed app starts at `/` → `/login`, so no context was known and the valid session was not
+restored. This supersedes the storage location in DEC-2026-08-01-02 and blueprint addendum 21.
+
+**Decision:** Keep only the context name (`gss-admin` | `company-user`) in `localStorage`; read
+and migrate a legacy `sessionStorage` value once. When a context is present the app restores the
+session through the existing `/auth/*/me` + single refresh path and `/login` redirects to the
+portal dashboard. Logout, inactive users and failed restores clear the stored context. A separate
+`localStorage` value remembers the last login type to preselect the login form; it survives logout
+and holds no credentials.
+
+**Consequences:** Users stay signed in until logout or the absolute 30-day refresh expiry, after
+which they sign in once again. Credentials, cookie flags, CSRF, token rotation and server-side
+session revocation are unchanged. On a shared device, users must log out explicitly; this was
+already true for direct portal URLs because the refresh cookie persisted.
+
+**Files affected:** `apps/web/src/shared/auth/auth-context.tsx`, `apps/web/src/features/auth/LoginPage.tsx`,
+web test setup and tests, blueprint addendum 21, planning documents.
