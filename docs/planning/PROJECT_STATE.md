@@ -16,6 +16,9 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-02 auto login: reopening the browser or installed web app restores the existing
+  30-day refresh session instead of showing the login form, and the login form preselects the login
+  type used last on the device (DEC-2026-12-02-01). No API, cookie or schema change.
 - 2026-12-02 Web Push field readiness: in-app browsers (KakaoTalk, NAVER, LINE, Instagram,
   Facebook, Android WebView) show an "open in browser" notice on login and in both portals; the
   Company shell reminds capable devices without a subscription (dismissible for three days) and
@@ -64,7 +67,8 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
   double-submit CSRF and credentialed allowlisted CORS.
 - Database schema: Prisma RBAC, organization hierarchy, scope-access foundation, Phase 4 device history migration `20260714170000_device_inventory_assignments`, Phase 5 command migration `20260715120000_gateway_command_outbox`, Phase 6 monitoring migration `20260715150000_phase_6_monitoring_realtime`, Phase 8 provisioning migration `20260716120000_phase_8_device_provisioning`, Task 09 migrations `20260722120000_task_09_provisioning_modes` and `20260722121000_task_09_reusable_provisioning_assignment_links`, and the later Phase 9/11/12 migrations are present. The Phase 13 report migrations `20260721150000_phase_13_report_foundation`, `20260721153000_phase_13_report_audit_date_index` and `20260721160000_phase_13_report_storage_cleanup` were applied and verified on the prepared isolated `gss_iot_v3_e2e` schema; the shared `public` schema remains pending until the normal deploy command is run.
 - Seed: permission catalog, default GSS/company roles, canonical node types and environment-configured active GSS super admin seeded idempotently.
-- Frontend: only the non-sensitive auth context is retained in `sessionStorage`; access/refresh
+- Frontend: only the non-sensitive auth context name is retained in `localStorage` (auto login,
+  DEC-2026-12-02-01; earlier releases used `sessionStorage`); access/refresh
   credentials remain in HttpOnly cookies. The app restores full sessions from `/auth/gss/me` or
   `/auth/company/me`, performs one single-flight refresh and one retry after a 401, preserves
   separate route contexts, and reconnects Socket.IO with credentialed cookies.

@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Center,
+  Loader,
   Paper,
   PasswordInput,
   SegmentedControl,
@@ -11,28 +12,47 @@ import {
   Title,
 } from "@mantine/core";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 
 import { t } from "../../app/i18n";
-import { useAuth } from "../../shared/auth/auth-context";
+import { readLastLoginContext, useAuth } from "../../shared/auth/auth-context";
 import { InAppBrowserNotice } from "../../shared/push/InAppBrowserNotice";
 
+function portalHome(context: AuthContext): string {
+  return context === "gss-admin" ? "/admin/dashboard" : "/company/dashboard";
+}
+
 export function LoginPage() {
-  const { login, status } = useAuth();
+  const { login, session, status } = useAuth();
   const navigate = useNavigate();
-  const [context, setContext] = useState<AuthContext>("gss-admin");
+  const [context, setContext] = useState<AuthContext>(() => readLastLoginContext() ?? "gss-admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [hasError, setHasError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // A session restored from the persistent refresh cookie skips the form (auto login).
+  if (session && status === "authenticated" && !submitting) {
+    return <Navigate replace to={portalHome(session.context)} />;
+  }
+  if (status === "loading" && !submitting) {
+    return (
+      <Center mih="100vh" p="md">
+        <Loader aria-label={t("common.loading")} />
+      </Center>
+    );
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setHasError(false);
+    setSubmitting(true);
     try {
-      const session = await login(context, email, password);
-      void navigate(session.context === "gss-admin" ? "/admin/dashboard" : "/company/dashboard");
+      const nextSession = await login(context, email, password);
+      void navigate(portalHome(nextSession.context));
     } catch {
       setHasError(true);
+      setSubmitting(false);
     }
   }
 

@@ -6,7 +6,12 @@ import { setActiveLocale } from "../app/i18n";
 setActiveLocale("en");
 document.cookie = "gss_csrf=test-csrf-token; path=/";
 
-afterEach(() => setActiveLocale("en"));
+afterEach(() => {
+  setActiveLocale("en");
+  // Auth context persists in localStorage for auto login; isolate it between tests.
+  window.localStorage.removeItem("gss-iot-v3-auth-context");
+  window.localStorage.removeItem("gss-iot-v3-last-login-context");
+});
 
 configure({ asyncUtilTimeout: 15_000 });
 
