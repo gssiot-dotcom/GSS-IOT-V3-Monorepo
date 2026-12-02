@@ -16,6 +16,10 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-03 default role alignment: the `site_manager` and `building_manager` company role
+  templates and every existing company copy include `notifications.view`, matching blueprint 6.2,
+  so position-based alarm recipients get in-app and phone notifications (DEC-2026-12-03-01).
+  Forward data migration `20261203090000_default_manager_notifications_view`; Viewer unchanged.
 - 2026-12-02 auto login: reopening the browser or installed web app restores the existing
   30-day refresh session instead of showing the login form, and the login form preselects the login
   type used last on the device (DEC-2026-12-02-01). No API, cookie or schema change.
