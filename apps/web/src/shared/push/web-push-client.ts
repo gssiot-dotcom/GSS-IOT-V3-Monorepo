@@ -26,6 +26,38 @@ export function detectPushSupport(win: Window = window): PushSupport {
   return "supported";
 }
 
+export type InAppBrowser = "facebook" | "instagram" | "kakaotalk" | "line" | "naver" | "webview";
+
+/** In-app browsers (KakaoTalk, NAVER, LINE, …) and Android WebViews cannot receive Web Push. */
+export function detectInAppBrowser(userAgent: string): InAppBrowser | null {
+  if (/KAKAOTALK/i.test(userAgent)) return "kakaotalk";
+  if (/NAVER\(inapp/i.test(userAgent)) return "naver";
+  if (/\bLine\//i.test(userAgent)) return "line";
+  if (/Instagram/i.test(userAgent)) return "instagram";
+  if (/FBAN|FBAV/i.test(userAgent)) return "facebook";
+  if (/Android/i.test(userAgent) && /; wv\)/.test(userAgent)) return "webview";
+  return null;
+}
+
+/**
+ * Deep link that reopens the current page in the system browser, when one exists: KakaoTalk
+ * supports `openExternal` on both platforms and Android can hand any page to Chrome.
+ */
+export function externalBrowserUrl(
+  browser: InAppBrowser,
+  href: string,
+  userAgent: string,
+): string | null {
+  if (browser === "kakaotalk") {
+    return `kakaotalk://web/openExternal?url=${encodeURIComponent(href)}`;
+  }
+  if (/Android/i.test(userAgent)) {
+    const url = new URL(href);
+    return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;end`;
+  }
+  return null;
+}
+
 export function currentNotificationPermission(
   win: Window & { Notification?: typeof Notification } = window,
 ): NotificationPermission {

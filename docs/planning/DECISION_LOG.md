@@ -1667,3 +1667,9 @@ general notification retry sweeper gap still applies.
 **Files affected:** `apps/api/src/modules/web-push/*`, alarm notification dispatch, Prisma schema
 and migration, `packages/config`, Web service worker/manifest/icons/settings card, env examples,
 deployment renderer/workflow, unit and E2E tests, planning documents.
+
+**Amendment 2026-12-02:** For field rollout, in-app browsers that cannot receive Web Push show an
+external-browser handoff (KakaoTalk `openExternal`, Android Chrome intent), the Company shell
+shows a dismissible enable reminder on capable devices without a subscription, and an existing
+device subscription is re-registered for the signed-in user once per app session. iPhone and
+Android delivery stays on Web Push until a native app push channel is approved.

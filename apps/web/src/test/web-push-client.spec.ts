@@ -2,10 +2,47 @@ import { describe, expect, it } from "vitest";
 
 import {
   currentNotificationPermission,
+  detectInAppBrowser,
   detectPushSupport,
+  externalBrowserUrl,
   subscriptionRequestBody,
   urlBase64ToUint8Array,
 } from "../shared/push/web-push-client";
+
+const kakaoAndroid =
+  "Mozilla/5.0 (Linux; Android 15; SM-S928N Build/AP3A; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/25.1.0 (INAPP)";
+const kakaoIos =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 25.1.0";
+const naverAndroid =
+  "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.1)";
+const chromeAndroid =
+  "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+const safariIphone =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1";
+
+describe("in-app browser handling", () => {
+  it("detects KakaoTalk, NAVER and Android WebViews but not real browsers", () => {
+    expect(detectInAppBrowser(kakaoAndroid)).toBe("kakaotalk");
+    expect(detectInAppBrowser(kakaoIos)).toBe("kakaotalk");
+    expect(detectInAppBrowser(naverAndroid)).toBe("naver");
+    expect(
+      detectInAppBrowser("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0"),
+    ).toBe("webview");
+    expect(detectInAppBrowser(chromeAndroid)).toBeNull();
+    expect(detectInAppBrowser(safariIphone)).toBeNull();
+  });
+
+  it("builds external-browser links for KakaoTalk and Android only", () => {
+    const href = "https://infogssiot.com/login?next=%2Fcompany";
+    expect(externalBrowserUrl("kakaotalk", href, kakaoIos)).toBe(
+      `kakaotalk://web/openExternal?url=${encodeURIComponent(href)}`,
+    );
+    expect(externalBrowserUrl("naver", href, naverAndroid)).toBe(
+      "intent://infogssiot.com/login?next=%2Fcompany#Intent;scheme=https;package=com.android.chrome;end",
+    );
+    expect(externalBrowserUrl("instagram", href, safariIphone)).toBeNull();
+  });
+});
 
 function fakeWindow(options: {
   capable?: boolean;

@@ -311,6 +311,8 @@
       only the bootstrap smoke in CI.
 - [x] Deliver alarm notifications to phones through Web Push (installable web app,
       notification-only service worker, per-device subscriptions, dispatch mirror, test send).
+- [x] Detect in-app browsers with an external-browser handoff, remind Company devices to enable
+      phone notifications and re-bind existing subscriptions on every app open.
 - [ ] Configure production `WEB_PUSH_*` VAPID values, deploy migrate → API → Web and verify on
       an Android phone and a home-screen-installed iPhone.
 

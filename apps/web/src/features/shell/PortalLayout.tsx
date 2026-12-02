@@ -37,6 +37,8 @@ import { io } from "socket.io-client";
 import { readWebEnv } from "../../app/env";
 import { LanguageSelector, t, tf } from "../../app/i18n";
 import { useAuth } from "../../shared/auth/auth-context";
+import { InAppBrowserNotice } from "../../shared/push/InAppBrowserNotice";
+import { WebPushPrompt } from "../alarms/WebPushPrompt";
 import { refreshSession } from "../../shared/auth/auth-api";
 import {
   CompanyBrandingProvider,
@@ -352,7 +354,11 @@ function PortalShell({ children, context }: { children: ReactNode; context: Auth
         className="gss-shell-main"
         style={{ backgroundColor: "var(--gss-app-background)" }}
       >
-        <Box className="gss-main-content">{children}</Box>
+        <Box className="gss-main-content">
+          <InAppBrowserNotice />
+          {context === "company-user" && canViewNotifications ? <WebPushPrompt /> : null}
+          {children}
+        </Box>
       </AppShell.Main>
     </AppShell>
   );

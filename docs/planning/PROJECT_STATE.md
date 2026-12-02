@@ -16,6 +16,10 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-02 Web Push field readiness: in-app browsers (KakaoTalk, NAVER, LINE, Instagram,
+  Facebook, Android WebView) show an "open in browser" notice on login and in both portals; the
+  Company shell reminds capable devices without a subscription (dismissible for three days) and
+  re-binds an existing device subscription to the signed-in user whenever the app opens.
 - 2026-12-01 phone alarm notifications: Company users can enable Web Push per device on
   `/company/notifications`; stored IN_APP/WEB_PUSH alarm notifications are mirrored to every
   subscribed device with a server-rendered localized message and a test-send action
