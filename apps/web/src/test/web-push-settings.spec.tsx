@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { t } from "../app/i18n";
-import { cleanup, render, screen, within } from "./render";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "./render";
 
 const storageKey = "gss-iot-v3-auth-context";
 
@@ -81,9 +81,42 @@ function renderNotifications(session: AuthSession) {
   );
 }
 
+function renderPath(session: AuthSession, path: string) {
+  window.sessionStorage.setItem(storageKey, JSON.stringify({ context: session.context }));
+  window.history.pushState({}, "", path);
+  return render(
+    <MantineProvider theme={gssTheme}>
+      <App />
+    </MantineProvider>,
+    { router: false },
+  );
+}
+
+function stubPushEnvironment(
+  subscription: PushSubscription | null,
+  permission: NotificationPermission = "default",
+) {
+  const registration = {
+    pushManager: { getSubscription: vi.fn().mockResolvedValue(subscription) },
+  };
+  Object.defineProperty(window.navigator, "serviceWorker", {
+    configurable: true,
+    value: {
+      ready: Promise.resolve(registration),
+      register: vi.fn().mockResolvedValue(registration),
+    },
+  });
+  vi.stubGlobal("PushManager", function PushManager() {});
+  vi.stubGlobal("Notification", {
+    permission,
+    requestPermission: vi.fn().mockResolvedValue(permission),
+  });
+}
+
 describe("phone notification settings", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
+    window.localStorage.removeItem("gss-iot.web-push-prompt.dismissed-at.v1");
     vi.restoreAllMocks();
   });
 
@@ -91,6 +124,8 @@ describe("phone notification settings", () => {
     cleanup();
     window.sessionStorage.clear();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(window.navigator, "serviceWorker");
+    Reflect.deleteProperty(window.navigator, "userAgent");
   });
 
   it("explains when the server has not configured Web Push", async () => {
@@ -113,6 +148,73 @@ describe("phone notification settings", () => {
     const card = await screen.findByTestId("web-push-settings");
     expect(await within(card).findByText(t("webPush.unsupported"))).toBeTruthy();
     expect(within(card).getByText(t("webPush.statusOff"))).toBeTruthy();
+  });
+
+  it("asks KakaoTalk users to reopen the login page in their browser", async () => {
+    Object.defineProperty(window.navigator, "userAgent", {
+      configurable: true,
+      value:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 25.1.0",
+    });
+    mockFetch(companySession, { enabled: true, publicKey: "BPublicKey" });
+    window.history.pushState({}, "", "/login");
+    render(
+      <MantineProvider theme={gssTheme}>
+        <App />
+      </MantineProvider>,
+      { router: false },
+    );
+
+    const notice = await screen.findByTestId("in-app-browser-notice");
+    expect(within(notice).getByText(t("webPush.inAppBody"))).toBeTruthy();
+    expect(within(notice).getByRole("button", { name: t("webPush.openExternal") })).toBeTruthy();
+  });
+
+  it("reminds a capable company device without a subscription until dismissed", async () => {
+    stubPushEnvironment(null);
+    const fetchMock = mockFetch(companySession, { enabled: true, publicKey: "BPublicKey" });
+    renderPath(companySession, "/company/welcome");
+
+    const prompt = await screen.findByTestId("web-push-prompt");
+    expect(within(prompt).getByText(t("webPush.promptBody"))).toBeTruthy();
+    fireEvent.click(within(prompt).getByRole("button", { name: t("webPush.promptDismiss") }));
+    await waitFor(() => expect(screen.queryByTestId("web-push-prompt")).toBeNull());
+    expect(window.localStorage.getItem("gss-iot.web-push-prompt.dismissed-at.v1")).toBeTruthy();
+    expect(
+      fetchMock.mock.calls.some(([input]) => String(input).includes("/web-push/subscriptions")),
+    ).toBe(false);
+  });
+
+  it("re-registers an existing device subscription for the signed-in user", async () => {
+    stubPushEnvironment(
+      {
+        endpoint: "https://push.example/device",
+        toJSON: () => ({
+          endpoint: "https://push.example/device",
+          keys: { auth: "auth-key", p256dh: "p256dh-key" },
+        }),
+      } as unknown as PushSubscription,
+      "granted",
+    );
+    const fetchMock = mockFetch(companySession, { enabled: true, publicKey: "BPublicKey" });
+    renderPath(companySession, "/company/welcome");
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.find(([input]) =>
+          String(input).endsWith("/company/notifications/web-push/subscriptions"),
+        ),
+      ).toBeTruthy(),
+    );
+    const [, init] = fetchMock.mock.calls.find(([input]) =>
+      String(input).endsWith("/company/notifications/web-push/subscriptions"),
+    )!;
+    expect((init as RequestInit).method).toBe("POST");
+    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({
+      endpoint: "https://push.example/device",
+      keys: { auth: "auth-key", p256dh: "p256dh-key" },
+    });
+    expect(screen.queryByTestId("web-push-prompt")).toBeNull();
   });
 
   it("does not show device settings in the GSS Admin portal", async () => {

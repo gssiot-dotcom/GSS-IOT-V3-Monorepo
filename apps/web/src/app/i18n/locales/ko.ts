@@ -1117,4 +1117,12 @@ export const ko = {
   "webPush.title": "휴대폰 알림",
   "webPush.unsupported":
     "이 브라우저는 휴대폰 알림을 지원하지 않습니다. 안드로이드는 크롬, 아이폰은 사파리를 사용해 주세요.",
+  "webPush.inAppBody":
+    "카카오톡 등 앱 안의 브라우저에서는 휴대폰 알림을 받을 수 없습니다. 안드로이드는 크롬, 아이폰은 사파리에서 열어 주세요.",
+  "webPush.inAppTitle": "외부 브라우저에서 열어 주세요",
+  "webPush.openExternal": "외부 브라우저로 열기",
+  "webPush.promptAction": "알림 켜기",
+  "webPush.promptBody": "경보를 이 휴대폰으로 받으려면 휴대폰 알림을 켜 주세요.",
+  "webPush.promptDismiss": "나중에",
+  "webPush.promptIos": "아이폰은 홈 화면에 앱을 추가하면 경보를 휴대폰 알림으로 받을 수 있습니다.",
 } as const satisfies TranslationCatalog;

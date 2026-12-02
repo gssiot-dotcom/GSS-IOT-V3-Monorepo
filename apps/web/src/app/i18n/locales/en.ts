@@ -1131,4 +1131,13 @@ export const en = {
   "webPush.title": "Phone notifications",
   "webPush.unsupported":
     "This browser does not support phone notifications. Use Chrome on Android or Safari on iPhone.",
+  "webPush.inAppBody":
+    "Phone notifications do not work inside KakaoTalk or other in-app browsers. Open this page in Chrome on Android or Safari on iPhone.",
+  "webPush.inAppTitle": "Open in your browser",
+  "webPush.openExternal": "Open in browser",
+  "webPush.promptAction": "Enable notifications",
+  "webPush.promptBody": "Enable phone notifications to receive alarms on this phone.",
+  "webPush.promptDismiss": "Later",
+  "webPush.promptIos":
+    "On iPhone, add the app to your Home Screen to receive alarms as phone notifications.",
 } as const;
