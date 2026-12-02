@@ -397,14 +397,17 @@ async function main(): Promise<void> {
     "alarm-rules.manage",
     "alarms.acknowledge",
     "alarms.resolve",
+    "notifications.view",
     "reports.export",
     "company-users.view",
   ]);
+  // Site and Building Managers are the usual alarm recipients (blueprint 6.2 Notifications = V).
   await upsertCompanyTemplate("building_manager", "Building Manager", false, [
     ...companyReadOnly,
     "dashboard.view",
     "alarm-levels.manage",
     "alarms.acknowledge",
+    "notifications.view",
   ]);
   await upsertCompanyTemplate("viewer", "Viewer", false, companyReadOnly);
   await upsertCompanyTemplate("no_permission", "No Permission", false, ["welcome.view"]);

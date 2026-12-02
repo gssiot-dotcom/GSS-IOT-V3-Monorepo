@@ -1696,3 +1696,23 @@ already true for direct portal URLs because the refresh cookie persisted.
 
 **Files affected:** `apps/web/src/shared/auth/auth-context.tsx`, `apps/web/src/features/auth/LoginPage.tsx`,
 web test setup and tests, blueprint addendum 21, planning documents.
+
+## DEC-2026-12-03-01 — Site and Building Managers receive alarm notifications (ACCEPTED)
+
+**Context:** During POSCO preparation a Building Manager could see Alarms but had no Notifications
+menu and received no phone push. Alarm dispatch skips IN_APP recipients without
+`notifications.view` (`MISSING_NOTIFICATIONS_VIEW`), and only the Platform Manager default role
+had it. Blueprint 6.2 already grants Notifications view to area/site and building managers, so the
+seeded templates diverged from the authoritative matrix. Default roles are protected and could not
+be edited in the UI.
+
+**Decision:** Add `notifications.view` to the `site_manager` and `building_manager` templates in
+the seed and, through an idempotent forward data migration, to those system templates and every
+company-owned copy. Custom roles and the Viewer/No Permission roles are unchanged.
+
+**Consequences:** Existing Site/Building Manager users get the Notifications menu, in-app alarm
+notifications and phone push after the deployment (and an app reload). Re-running the seed keeps
+the permission. No schema change.
+
+**Files affected:** `apps/api/prisma/seed.ts`, migration
+`20261203090000_default_manager_notifications_view`, API E2E coverage, planning documents.

@@ -315,6 +315,8 @@
       phone notifications and re-bind existing subscriptions on every app open.
 - [x] Restore the persistent refresh session when the installed app reopens (auto login) and
       preselect the last login type.
+- [x] Grant `notifications.view` to the Site/Building Manager default roles (templates, existing
+      company copies and seed) per blueprint 6.2.
 - [ ] Configure production `WEB_PUSH_*` VAPID values, deploy migrate → API → Web and verify on
       an Android phone and a home-screen-installed iPhone.
 
