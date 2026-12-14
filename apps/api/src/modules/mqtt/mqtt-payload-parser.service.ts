@@ -10,6 +10,10 @@ export interface ParsedGatewayResponse {
   success: boolean;
 }
 
+export interface ParsedGatewayHeartbeat {
+  gatewaySerial: string;
+}
+
 export interface ParsedSensorMessage {
   gatewayMessageId?: string;
   gatewaySequence?: string;
@@ -50,6 +54,25 @@ export class MqttPayloadParserService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Gateway status heartbeat on GATE_PUB: `{"SN":"GRM22JU22P0501","door_nodes":[...],...}`.
+   * It carries no node reading, and its SN must name the same gateway as the topic.
+   */
+  parseGatewayHeartbeat(
+    topicContext: { gatewaySerial: string; nodeType: CanonicalNodeType } | null,
+    rawPayload: Buffer | string,
+  ): ParsedGatewayHeartbeat | null {
+    if (topicContext?.nodeType !== "door_node") {
+      return null;
+    }
+    const payload = this.safeObject(rawPayload);
+    if (!payload || (payload.doorNum ?? payload.nodeNumber ?? payload.node) !== undefined) {
+      return null;
+    }
+    const serial = this.toNonEmptyString(payload.SN)?.replace(/^GRM22JU22P/, "");
+    return serial === topicContext.gatewaySerial ? { gatewaySerial: serial } : null;
   }
 
   parseSensorMessage(

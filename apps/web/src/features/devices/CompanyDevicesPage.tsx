@@ -23,6 +23,7 @@ import {
   deviceConnectivityBadge,
   deviceLifecycleBadge,
   formatDeviceDate,
+  gatewayConnectivityBadge,
   gatewayTypeLabel,
 } from "./device-labels";
 
@@ -167,7 +168,7 @@ export function CompanyDevicesPage() {
                 {
                   key: "connection",
                   label: t("devices.connection"),
-                  render: (row) => deviceConnectivityBadge(row.lastSeenAt),
+                  render: (row) => gatewayConnectivityBadge(row.lastSeenAt),
                 },
                 {
                   key: "building",

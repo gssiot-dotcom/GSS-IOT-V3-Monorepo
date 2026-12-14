@@ -1716,3 +1716,34 @@ the permission. No schema change.
 
 **Files affected:** `apps/api/prisma/seed.ts`, migration
 `20261203090000_default_manager_notifications_view`, API E2E coverage, planning documents.
+
+## DEC-2026-12-15-01 — Gateway heartbeats refresh gateway connectivity (ACCEPTED)
+
+**Context:** Field gateways publish a status heartbeat on `GATE_PUB` about every six minutes
+(`{"SN":"GRM22JU22P0501","door_nodes":[...],"fw":...}`), but the API treated it as a malformed
+door reading and dropped it. `Gateway.lastSeenAt` was refreshed only by accepted node readings, so a
+connected gateway whose only node is a sleeping door node (gateway `0501` with door node `236`) or a
+security-office gateway without nodes stayed offline on the dashboard. The five-minute gateway
+freshness convention (DEC-2026-056) was also shorter than the heartbeat interval, so even a
+refreshed gateway would flicker offline before every heartbeat.
+
+**Decision:**
+
+- A `GATE_PUB` payload with a non-empty `SN` and no node number is a gateway heartbeat. Its `SN`
+  (with or without the `GRM22JU22P` prefix) must name the same gateway as the topic; otherwise it
+  is ignored.
+- A heartbeat from an `ACTIVE` gateway sets `Gateway.lastSeenAt` to the backend `receivedAt`,
+  monotonically (an older heartbeat never moves it back). It creates no `SensorReading`, changes no
+  node state and runs no alarm logic. Unknown or inactive gateways are ignored at debug level.
+- Gateway connectivity uses the shared `GATEWAY_ONLINE_WINDOW_MS` = 15 minutes (two missed
+  heartbeats) in the dashboard KPIs, Admin monitoring summary, building overview and the Admin and
+  Company device tables. Node freshness keeps the five-minute boundary of DEC-2026-08-03-01.
+
+**Consequences:** Every connected gateway that is registered in V3 shows online within one
+heartbeat regardless of its nodes, and goes offline about 15 minutes after its last message. No
+schema, migration, firmware or MQTT contract change.
+
+**Files affected:** `apps/api/src/modules/mqtt/mqtt-payload-parser.service.ts`,
+`apps/api/src/modules/monitoring/monitoring.service.ts`, dashboard and organizations services,
+`packages/contracts/src/index.ts`, `apps/web/src/features/devices/*`, API unit/E2E and web tests,
+planning documents.

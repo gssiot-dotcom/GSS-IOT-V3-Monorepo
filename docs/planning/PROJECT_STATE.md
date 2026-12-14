@@ -16,6 +16,10 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-15 gateway connectivity: gateway heartbeats on `GATE_PUB` now refresh
+  `Gateway.lastSeenAt`, and gateways count as online for 15 minutes after their last message
+  (nodes keep five minutes), so connected gateways with sleeping door nodes or no nodes no longer
+  show offline (DEC-2026-12-15-01). No schema or firmware change.
 - 2026-12-03 default role alignment: the `site_manager` and `building_manager` company role
   templates and every existing company copy include `notifications.view`, matching blueprint 6.2,
   so position-based alarm recipients get in-app and phone notifications (DEC-2026-12-03-01).

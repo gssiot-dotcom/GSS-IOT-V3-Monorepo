@@ -551,6 +551,62 @@ describe("Phase 6 monitoring and realtime e2e", () => {
     ).toEqual(acceptedLastSeenAt);
   });
 
+  it("refreshes gateway connectivity from heartbeats without creating readings", async () => {
+    const base = process.env.MQTT_TOPIC_BASE ?? "GSSIOT/test";
+    const readingsBefore = await prisma.sensorReading.count();
+    const statesBefore = await prisma.latestNodeState.count();
+    await prisma.gateway.update({
+      data: { lastSeenAt: null },
+      where: { serialNumber: "GW-P6-0002" },
+    });
+    const foreignBefore = (
+      await prisma.gateway.findUniqueOrThrow({ where: { serialNumber: "GW-P6-9999" } })
+    ).lastSeenAt;
+
+    monitoring.simulateSensorMessage(`${base}/GATE_PUB/GRM22JU22PGW-P6-0002`, {
+      Gate_sts: 1,
+      SN: "GRM22JU22PGW-P6-0002",
+      door_nodes: ["D-P6-OTHER"],
+      door_nodes_sts: [0],
+    });
+    // SN naming another gateway than the topic must not refresh either gateway.
+    monitoring.simulateSensorMessage(`${base}/GATE_PUB/GRM22JU22PGW-P6-9999`, {
+      Gate_sts: 1,
+      SN: "GRM22JU22PGW-P6-0001",
+    });
+
+    let lastSeenAt: Date | null = null;
+    for (let index = 0; index < 100 && !lastSeenAt; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      lastSeenAt = (
+        await prisma.gateway.findUniqueOrThrow({ where: { serialNumber: "GW-P6-0002" } })
+      ).lastSeenAt;
+    }
+    expect(lastSeenAt).toBeInstanceOf(Date);
+    expect(Date.now() - lastSeenAt!.getTime()).toBeLessThan(60_000);
+    expect(
+      (await prisma.gateway.findUniqueOrThrow({ where: { serialNumber: "GW-P6-9999" } }))
+        .lastSeenAt,
+    ).toEqual(foreignBefore);
+    expect(await prisma.sensorReading.count()).toBe(readingsBefore);
+    expect(await prisma.latestNodeState.count()).toBe(statesBefore);
+
+    // A late heartbeat never moves liveness backwards.
+    await expect(
+      monitoring.recordGatewayHeartbeat(
+        { gatewaySerial: "GW-P6-0002" },
+        { receivedAt: new Date(lastSeenAt!.getTime() - 60_000) },
+      ),
+    ).resolves.toEqual({ heartbeat: true, updated: false });
+    expect(
+      (await prisma.gateway.findUniqueOrThrow({ where: { serialNumber: "GW-P6-0002" } }))
+        .lastSeenAt,
+    ).toEqual(lastSeenAt);
+    await expect(
+      monitoring.recordGatewayHeartbeat({ gatewaySerial: "GW-UNKNOWN" }),
+    ).resolves.toEqual({ heartbeat: true, updated: false });
+  });
+
   it("enforces scope and returns building/node-type filtered monitoring data with paginated history", async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     const to = new Date(Date.now() + 60_000).toISOString();

@@ -320,6 +320,12 @@
 - [ ] Configure production `WEB_PUSH_*` VAPID values, deploy migrate → API → Web and verify on
       an Android phone and a home-screen-installed iPhone.
 
+## 2026-12-15 gateway connectivity from heartbeats
+
+- [x] Accept `GATE_PUB` gateway heartbeats as gateway liveness (monotonic `lastSeenAt`, no
+      readings) and use a shared 15-minute gateway online window in API and Web.
+- [ ] Deploy and confirm gateway `0501` (door node `236` only) shows online on the dashboard.
+
 ## Deferred
 
 Production execution, destructive partitioning/retention, legacy migration, live cmd 4/cmd 5
