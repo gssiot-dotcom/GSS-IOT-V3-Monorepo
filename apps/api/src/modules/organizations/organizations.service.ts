@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { hash } from "bcrypt";
+import { GATEWAY_ONLINE_WINDOW_MS } from "@gss-iot/contracts";
 import {
   AlarmCounterStatus,
   AuditActorType,
@@ -67,7 +68,6 @@ const buildingSelect = {
 } satisfies Prisma.ConstructionBuildingSelect;
 
 const OVERVIEW_PREVIEW_LIMIT = 100;
-const GATEWAY_ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
 type OverviewUserRow = {
   areaAccess: Array<{ areaId: string }>;

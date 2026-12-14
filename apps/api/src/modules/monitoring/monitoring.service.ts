@@ -11,6 +11,7 @@ import {
 import type { OnModuleInit } from "@nestjs/common";
 import { AssignmentStatus, DeviceLifecycleStatus, Prisma } from "@prisma/client";
 import type { SensorReadingStatus } from "@prisma/client";
+import { GATEWAY_ONLINE_WINDOW_MS } from "@gss-iot/contracts";
 import type { CanonicalNodeType } from "@gss-iot/contracts";
 import type {
   AdminMonitoringOptionsRecord,
@@ -27,7 +28,10 @@ import { AlarmOccurrenceEvaluatorService } from "../alarms/alarm-occurrence-eval
 import type { MqttSensorMessageMetadata } from "../mqtt/mqtt-client.service";
 import { MqttClientService } from "../mqtt/mqtt-client.service";
 import { MqttPayloadParserService } from "../mqtt/mqtt-payload-parser.service";
-import type { ParsedSensorMessage } from "../mqtt/mqtt-payload-parser.service";
+import type {
+  ParsedGatewayHeartbeat,
+  ParsedSensorMessage,
+} from "../mqtt/mqtt-payload-parser.service";
 import { MqttTopicService } from "../mqtt/mqtt-topic.service";
 import { PermissionResolverService } from "../rbac/permission-resolver.service";
 import { SecurityOfficeAlarmService } from "../security-office-alarm/security-office-alarm.service";
@@ -123,7 +127,12 @@ export class MonitoringService implements OnModuleInit {
   }
 
   onSensorMessage(topic: string, payload: Buffer, metadata: MqttSensorMessageMetadata) {
-    const parsed = this.parser.parseSensorMessage(this.topics.parseSensorTopic(topic), payload);
+    const topicContext = this.topics.parseSensorTopic(topic);
+    const heartbeat = this.parser.parseGatewayHeartbeat(topicContext, payload);
+    if (heartbeat) {
+      return this.recordGatewayHeartbeat(heartbeat, metadata);
+    }
+    const parsed = this.parser.parseSensorMessage(topicContext, payload);
     if (!parsed) {
       this.logger.debug(
         `Malformed MQTT sensor payload content topic=${topic} payload=${this.payloadPreview(payload)}`,
@@ -224,7 +233,7 @@ export class MonitoringService implements OnModuleInit {
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
     };
     const now = new Date();
-    const staleBefore = new Date(now.getTime() - 5 * 60 * 1000);
+    const staleBefore = new Date(now.getTime() - GATEWAY_ONLINE_WINDOW_MS);
     const gatewayWhere: Prisma.GatewayWhereInput = {
       ...(filters.companyId || filters.areaId || filters.buildingId
         ? {
@@ -330,6 +339,33 @@ export class MonitoringService implements OnModuleInit {
       recentNodes: recentNodes.map(mapLatestState),
       severityDistribution,
     };
+  }
+
+  /**
+   * A gateway heartbeat refreshes only `Gateway.lastSeenAt` (gateway connectivity). It never
+   * creates a reading or touches node state. The update is monotonic so a late heartbeat cannot
+   * move liveness backwards past a newer reading.
+   */
+  async recordGatewayHeartbeat(
+    heartbeat: ParsedGatewayHeartbeat,
+    metadata: MqttSensorMessageMetadata = {},
+  ): Promise<{ heartbeat: true; updated: boolean }> {
+    const gateway = await this.findActiveGateway(heartbeat.gatewaySerial);
+    if (!gateway) {
+      this.logger.debug(
+        `Ignored heartbeat from unknown or inactive gateway ${heartbeat.gatewaySerial}.`,
+      );
+      return { heartbeat: true, updated: false };
+    }
+    const receivedAt = metadata.receivedAt ?? new Date();
+    const { count } = await this.prisma.gateway.updateMany({
+      data: { lastSeenAt: receivedAt },
+      where: {
+        id: gateway.id,
+        OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: receivedAt } }],
+      },
+    });
+    return { heartbeat: true, updated: count > 0 };
   }
 
   async persistSensorReading(
@@ -908,18 +944,19 @@ export class MonitoringService implements OnModuleInit {
     return { from, to };
   }
 
-  private async resolveAssignmentContext(
-    parsed: ParsedSensorMessage,
-  ): Promise<AssignmentContext | null> {
-    const gateway = await this.prisma.gateway.findFirst({
+  private findActiveGateway(gatewaySerial: string) {
+    return this.prisma.gateway.findFirst({
       where: {
-        OR: [
-          { serialNumber: parsed.gatewaySerial },
-          { serialNumber: { endsWith: parsed.gatewaySerial } },
-        ],
+        OR: [{ serialNumber: gatewaySerial }, { serialNumber: { endsWith: gatewaySerial } }],
         status: DeviceLifecycleStatus.ACTIVE,
       },
     });
+  }
+
+  private async resolveAssignmentContext(
+    parsed: ParsedSensorMessage,
+  ): Promise<AssignmentContext | null> {
+    const gateway = await this.findActiveGateway(parsed.gatewaySerial);
     if (!gateway) {
       return null;
     }

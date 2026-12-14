@@ -18,6 +18,13 @@ export const AUTH_CONTEXT = {
 
 export type AuthContext = (typeof AUTH_CONTEXT)[keyof typeof AUTH_CONTEXT];
 
+/**
+ * A Gateway is online while its last heartbeat or accepted reading is newer than this window.
+ * Field gateways publish a heartbeat roughly every six minutes, so the window tolerates up to
+ * two missed heartbeats. Node freshness keeps its own five-minute boundary.
+ */
+export const GATEWAY_ONLINE_WINDOW_MS = 15 * 60 * 1000;
+
 export interface AuthRoleSummary {
   id: string;
   isSuperAdmin: boolean;

@@ -1,3 +1,4 @@
+import { GATEWAY_ONLINE_WINDOW_MS } from "@gss-iot/contracts";
 import type { DeviceLifecycleStatus, GatewayCommandStatus, GatewayType } from "@gss-iot/contracts";
 import { StatusBadge, type GssStatus } from "@gss-iot/ui";
 import type { ReactNode } from "react";
@@ -27,18 +28,30 @@ export function deviceLifecycleBadge(status: DeviceLifecycleStatus): ReactNode {
   return StatusBadge({ label: deviceStatusLabel(status), status: deviceLifecycleStatus(status) });
 }
 
-export function isDeviceOnline(lastSeenAt: string | null, now = Date.now()): boolean {
+export function isDeviceOnline(
+  lastSeenAt: string | null,
+  now = Date.now(),
+  timeoutMs = DEVICE_CONNECTIVITY_TIMEOUT_MS,
+): boolean {
   if (!lastSeenAt) return false;
   const timestamp = new Date(lastSeenAt).getTime();
-  return Number.isFinite(timestamp) && now - timestamp < DEVICE_CONNECTIVITY_TIMEOUT_MS;
+  return Number.isFinite(timestamp) && now - timestamp < timeoutMs;
 }
 
-export function deviceConnectivityBadge(lastSeenAt: string | null): ReactNode {
-  const online = isDeviceOnline(lastSeenAt);
+export function deviceConnectivityBadge(
+  lastSeenAt: string | null,
+  timeoutMs = DEVICE_CONNECTIVITY_TIMEOUT_MS,
+): ReactNode {
+  const online = isDeviceOnline(lastSeenAt, Date.now(), timeoutMs);
   return StatusBadge({
     label: online ? t("status.online") : t("status.offline"),
     status: online ? "online" : "offline",
   });
+}
+
+/** Gateways refresh `lastSeenAt` from heartbeats, so they use the longer gateway window. */
+export function gatewayConnectivityBadge(lastSeenAt: string | null): ReactNode {
+  return deviceConnectivityBadge(lastSeenAt, GATEWAY_ONLINE_WINDOW_MS);
 }
 
 export function formatDeviceDate(value: string | null): string {

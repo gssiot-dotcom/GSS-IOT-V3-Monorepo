@@ -1,4 +1,5 @@
 import { MantineProvider } from "@mantine/core";
+import { GATEWAY_ONLINE_WINDOW_MS } from "@gss-iot/contracts";
 import { gssTheme } from "@gss-iot/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "./render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +51,15 @@ describe("Phase 8 Admin devices provisioning UI", () => {
     expect(isDeviceOnline("2026-08-03T11:55:00.001Z", now)).toBe(true);
     expect(isDeviceOnline("2026-08-03T11:55:00.000Z", now)).toBe(false);
     expect(isDeviceOnline(null, now)).toBe(false);
+  });
+
+  it("keeps gateways online across a missed six-minute heartbeat", () => {
+    const now = new Date("2026-12-15T12:00:00.000Z").getTime();
+    expect(GATEWAY_ONLINE_WINDOW_MS).toBe(900_000);
+    // Ten minutes after the last heartbeat a gateway is still online, a node is not.
+    expect(isDeviceOnline("2026-12-15T11:50:00.000Z", now, GATEWAY_ONLINE_WINDOW_MS)).toBe(true);
+    expect(isDeviceOnline("2026-12-15T11:50:00.000Z", now)).toBe(false);
+    expect(isDeviceOnline("2026-12-15T11:45:00.000Z", now, GATEWAY_ONLINE_WINDOW_MS)).toBe(false);
   });
 
   let deletionAllowed = false;

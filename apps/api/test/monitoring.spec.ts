@@ -46,6 +46,45 @@ describe("Phase 6 MQTT sensor parsing", () => {
     });
   });
 
+  it("recognizes gateway heartbeats only on GATE_PUB with a matching SN", () => {
+    const topics = new MqttTopicService();
+    const parser = new MqttPayloadParserService();
+    const base = process.env.MQTT_TOPIC_BASE ?? "GSSIOT/test";
+    const heartbeat = JSON.stringify({
+      Gate_sts: 1,
+      SN: "GRM22JU22P0501",
+      angle_nodes_sts: null,
+      door_nodes: [236],
+      door_nodes_sts: [0],
+      fw: "2026.11.03-gw260718-relay",
+    });
+    const pub = topics.parseSensorTopic(`${base}/GATE_PUB/GRM22JU22P0501`);
+
+    expect(parser.parseGatewayHeartbeat(pub, heartbeat)).toEqual({ gatewaySerial: "0501" });
+    expect(parser.parseSensorMessage(pub, heartbeat)).toBeNull();
+    expect(
+      parser.parseGatewayHeartbeat(
+        topics.parseSensorTopic(`${base}/GATE_PUB/GRM22JU22P0600`),
+        heartbeat,
+      ),
+    ).toBeNull();
+    expect(
+      parser.parseGatewayHeartbeat(
+        topics.parseSensorTopic(`${base}/GATE_FORM/GRM22JU22P0501`),
+        heartbeat,
+      ),
+    ).toBeNull();
+    expect(
+      parser.parseGatewayHeartbeat(
+        pub,
+        JSON.stringify({ SN: "GRM22JU22P0501", doorChk: 1, doorNum: 236 }),
+      ),
+    ).toBeNull();
+    expect(parser.parseGatewayHeartbeat(pub, JSON.stringify({ door_nodes: [236] }))).toBeNull();
+    expect(parser.parseGatewayHeartbeat(pub, "{bad")).toBeNull();
+    expect(parser.parseGatewayHeartbeat(null, heartbeat)).toBeNull();
+  });
+
   it("rejects malformed or mismatched payloads", () => {
     const topics = new MqttTopicService();
     const parser = new MqttPayloadParserService();

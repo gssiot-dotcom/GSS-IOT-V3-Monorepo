@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AlarmEventStatus, AssignmentStatus, SensorReadingStatus } from "@prisma/client";
+import { GATEWAY_ONLINE_WINDOW_MS } from "@gss-iot/contracts";
 import type { DashboardRange, DashboardSummary } from "@gss-iot/contracts";
 import type { Prisma } from "@prisma/client";
 
@@ -134,7 +135,7 @@ export class DashboardService {
               {
                 OR: [
                   { lastSeenAt: null },
-                  { lastSeenAt: { lt: new Date(now.getTime() - 5 * 60 * 1000) } },
+                  { lastSeenAt: { lt: new Date(now.getTime() - GATEWAY_ONLINE_WINDOW_MS) } },
                 ],
               },
             ],
