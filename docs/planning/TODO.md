@@ -326,6 +326,13 @@
       readings) and use a shared 15-minute gateway online window in API and Web.
 - [ ] Deploy and confirm gateway `0501` (door node `236` only) shows online on the dashboard.
 
+## 2026-12-15 native app push
+
+- [x] Register Smart Guard app installations and mirror alarm notifications through the Expo
+      push service (`AppPushDevice`, register/unregister/test endpoints, dispatch mirror).
+- [ ] Create the Firebase Android app, upload the FCM V1 key to the Expo project, ship a new
+      Smart Guard build and verify a danger alarm on an Android phone.
+
 ## Deferred
 
 Production execution, destructive partitioning/retention, legacy migration, live cmd 4/cmd 5

@@ -1747,3 +1747,36 @@ schema, migration, firmware or MQTT contract change.
 `apps/api/src/modules/monitoring/monitoring.service.ts`, dashboard and organizations services,
 `packages/contracts/src/index.ts`, `apps/web/src/features/devices/*`, API unit/E2E and web tests,
 planning documents.
+
+## DEC-2026-12-15-02 — Native Smart Guard app push through the Expo push service (ACCEPTED)
+
+**Context:** The Android Smart Guard app (Expo SDK 54, `GSSIOT-APP` `dev` branch) logs in to the
+Company API but had no notification library, so Android greyed out its notification toggle and
+danger alarms never reached the phone. DEC-2026-12-01-02 kept phones on Web Push "until a native
+app push channel is approved"; the product owner approved the native channel on 2026-12-15.
+
+**Decision:**
+
+- The app registers its Expo push token per installation at
+  `POST /company/notifications/app-push/devices` (`notifications.view`, same as Web Push) and
+  removes it on logout with `DELETE .../devices`; `POST .../test` sends a test notification. Tokens
+  are globally unique in the new `AppPushDevice` table; registering under another login moves the
+  token to the current user.
+- Recipients are unchanged: every stored-SENT IN_APP/WEB_PUSH alarm notification is mirrored to
+  the recipient's browser subscriptions and, now, app installations. App delivery uses the public
+  Expo push API (`https://exp.host/--/api/v2/push/send`) with high priority, the `alarms` Android
+  channel and the same server-rendered localized copy as Web Push. `DeviceNotRegistered` tickets
+  delete the installation. Each provider writes its own WEB_PUSH-channel `AlarmDeliveryLog`
+  (`providerKey` `web_push` or `expo_push`); push results never change the stored notification.
+- WEB_PUSH policies count as "phone push": they are stored and mirrored when either Web Push or
+  app push is configured. `APP_PUSH_ENABLED` defaults to on outside tests and needs no secret.
+
+**Consequences:** Forward migration `20261215120000_app_push_devices` adds one table with a
+cascading CompanyUser FK. Android delivery additionally requires a Firebase project for
+`com.globalsmartsolutions.smartguard`, its `google-services.json` in the EAS build and the FCM V1
+service-account key uploaded to the Expo project; until a new app build ships, nothing changes on
+phones. No AlarmChannel enum change.
+
+**Files affected:** `apps/api/src/modules/app-push/*`, alarm notification dispatch, Prisma schema
+and migration, `packages/config`, env examples, deployment renderer/workflow, unit and E2E tests,
+planning documents.

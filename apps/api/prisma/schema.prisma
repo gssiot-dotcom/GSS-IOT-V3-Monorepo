@@ -868,6 +868,7 @@ model CompanyUser {
   alarmNotifications     AlarmNotification[]
   refreshSessions        RefreshSession[]
   webPushSubscriptions   WebPushSubscription[]
+  appPushDevices         AppPushDevice[]
   createdAt              DateTime                        @default(now())
   updatedAt              DateTime                        @updatedAt
 
@@ -886,6 +887,26 @@ model WebPushSubscription {
   auth          String
   locale        String      @default("ko")
   userAgent     String?
+  lastSuccessAt DateTime?
+  lastFailureAt DateTime?
+  failureCount  Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([companyUserId])
+}
+
+/// One installed mobile app (Smart Guard) registered for native push through the Expo push
+/// service. Tokens are globally unique; registering the same device under another login moves
+/// the row to that user.
+model AppPushDevice {
+  id            String      @id @default(uuid()) @db.Uuid
+  companyUserId String      @db.Uuid
+  companyUser   CompanyUser @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+  token         String      @unique
+  platform      String
+  locale        String      @default("ko")
+  appVersion    String?
   lastSuccessAt DateTime?
   lastFailureAt DateTime?
   failureCount  Int         @default(0)

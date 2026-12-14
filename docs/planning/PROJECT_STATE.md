@@ -16,6 +16,10 @@ Phase 12 notifications and alarm operations UI is `PHASE_12_COMPLETE` as of 2026
 
 ## Current repository status
 
+- 2026-12-15 native app push: the Smart Guard app registers Expo push tokens at
+  `/company/notifications/app-push/devices`, and stored alarm notifications are mirrored to app
+  installations through the Expo push service next to Web Push (DEC-2026-12-15-02). Forward
+  migration `20261215120000_app_push_devices`; the app needs a new build with Firebase/FCM.
 - 2026-12-15 gateway connectivity: gateway heartbeats on `GATE_PUB` now refresh
   `Gateway.lastSeenAt`, and gateways count as online for 15 minutes after their last message
   (nodes keep five minutes), so connected gateways with sleeping door nodes or no nodes no longer

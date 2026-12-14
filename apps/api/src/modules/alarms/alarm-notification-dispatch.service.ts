@@ -12,6 +12,7 @@ import type { Prisma } from "@prisma/client";
 
 import { AUTH_CONTEXT } from "../../common/auth.types";
 import { PrismaService } from "../../prisma/prisma.service";
+import { AppPushService } from "../app-push/app-push.service";
 import { PermissionResolverService } from "../rbac/permission-resolver.service";
 import { readAlarmPushInput } from "../web-push/web-push-message";
 import { WebPushService } from "../web-push/web-push.service";
@@ -53,6 +54,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
     @Inject(AlarmDomainEventsService) private readonly domainEvents: AlarmDomainEventsService,
     @Inject(AlarmRealtimeService) private readonly realtime: AlarmRealtimeService,
     @Inject(WebPushService) private readonly webPush: WebPushService,
+    @Inject(AppPushService) private readonly appPush: AppPushService,
   ) {}
 
   onModuleInit(): void {
@@ -243,9 +245,15 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
     }
   }
 
+  /** Web Push browsers and the native Smart Guard app are both "phone push" delivery. */
+  private phonePushConfigured(): boolean {
+    return this.webPush.isConfigured() || this.appPush.isConfigured();
+  }
+
   /**
-   * Mirrors a stored alarm notification to the phones the recipient enabled. Push failures are
-   * logged as WEB_PUSH delivery attempts but never change the stored notification outcome.
+   * Mirrors a stored alarm notification to the phones the recipient enabled: browser Web Push
+   * subscriptions and native app installations. Each provider writes its own WEB_PUSH-channel
+   * delivery log; push failures never change the stored notification outcome.
    */
   private async pushToDevices(input: {
     alarmEventId: string;
@@ -255,21 +263,41 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
     templateSnapshot: Prisma.JsonValue;
   }): Promise<void> {
     const message = readAlarmPushInput(input.alarmEventId, input.templateSnapshot);
-    if (!message || !this.webPush.isConfigured()) return;
+    if (!message) return;
+    await Promise.all([
+      this.webPush.isConfigured()
+        ? this.mirrorPush(input, "web_push", "WEB_PUSH_NOT_DELIVERED", () =>
+            this.webPush.sendAlarm(input.recipientUserId, message),
+          )
+        : undefined,
+      this.appPush.isConfigured()
+        ? this.mirrorPush(input, "expo_push", "APP_PUSH_NOT_DELIVERED", () =>
+            this.appPush.sendAlarm(input.recipientUserId, message),
+          )
+        : undefined,
+    ]);
+  }
+
+  private async mirrorPush(
+    input: { attemptNumber: number; notificationId: string },
+    providerKey: string,
+    notDeliveredCode: string,
+    send: () => Promise<{ delivered: number; devices: number; failed: number; removed: number }>,
+  ): Promise<void> {
     const startedAt = new Date();
     try {
-      const summary = await this.webPush.sendAlarm(input.recipientUserId, message);
+      const summary = await send();
       if (summary.devices === 0) return;
       await this.prisma.alarmDeliveryLog.create({
         data: {
           attemptNumber: input.attemptNumber,
           channel: AlarmChannel.WEB_PUSH,
           completedAt: new Date(),
-          errorCode: summary.delivered > 0 ? null : "WEB_PUSH_NOT_DELIVERED",
+          errorCode: summary.delivered > 0 ? null : notDeliveredCode,
           errorMessage:
             summary.delivered > 0 ? null : "No subscribed device accepted the push message.",
           notificationId: input.notificationId,
-          providerKey: "web_push",
+          providerKey,
           retryable: false,
           sanitizedRequestMetadata: { devices: summary.devices },
           sanitizedResponseMetadata: {
@@ -286,7 +314,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
       });
     } catch (error) {
       this.logger.error(
-        `Web Push mirror failed notificationId=${input.notificationId}`,
+        `Phone push mirror failed provider=${providerKey} notificationId=${input.notificationId}`,
         error instanceof Error ? error.stack : String(error),
       );
     }
@@ -299,8 +327,12 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
         { channel: AlarmChannel.SMS, configured: false, providerKey: "unconfigured_sms" },
         { channel: AlarmChannel.TELEGRAM, configured: false, providerKey: "unconfigured_telegram" },
         { channel: AlarmChannel.EMAIL, configured: false, providerKey: "unconfigured_email" },
-        this.webPush.isConfigured()
-          ? { channel: AlarmChannel.WEB_PUSH, configured: true, providerKey: "web_push" }
+        this.phonePushConfigured()
+          ? {
+              channel: AlarmChannel.WEB_PUSH,
+              configured: true,
+              providerKey: this.webPush.isConfigured() ? "web_push" : "expo_push",
+            }
           : {
               channel: AlarmChannel.WEB_PUSH,
               configured: false,
@@ -564,7 +596,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
     // is mirrored after the stored outcome commits (see pushToDevices).
     const storedInInbox =
       notification.channel === AlarmChannel.IN_APP ||
-      (notification.channel === AlarmChannel.WEB_PUSH && this.webPush.isConfigured());
+      (notification.channel === AlarmChannel.WEB_PUSH && this.phonePushConfigured());
     if (storedInInbox) {
       const sentAt = new Date();
       return {
@@ -601,7 +633,7 @@ export class AlarmNotificationDispatchService implements OnModuleInit {
 
   private destinationMetadata(channel: AlarmChannel) {
     if (channel === AlarmChannel.IN_APP) return { type: "in_app" };
-    if (channel === AlarmChannel.WEB_PUSH && this.webPush.isConfigured()) {
+    if (channel === AlarmChannel.WEB_PUSH && this.phonePushConfigured()) {
       return { configured: true, type: "web_push" };
     }
     return { configured: false, type: channel.toLowerCase() };

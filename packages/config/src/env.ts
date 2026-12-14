@@ -44,6 +44,7 @@ function parseCorsAllowedOrigins(value: string | undefined, nodeEnv: string): st
 
 const rawApiEnvSchema = z
   .object({
+    APP_PUSH_ENABLED: optionalBooleanStringSchema,
     ASSET_LOCAL_STORAGE_DIR: z.string().min(1).optional(),
     ASSET_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     ASSET_S3_BUCKET: z.string().min(1).optional(),
@@ -234,6 +235,12 @@ const rawApiEnvSchema = z
 
 export const apiEnvSchema = rawApiEnvSchema.transform((env) => ({
   ...env,
+  // Native app push goes through the public Expo push service and needs no server secret, so it
+  // is on by default outside tests; set APP_PUSH_ENABLED=false to stop sending.
+  APP_PUSH_ENABLED:
+    env.APP_PUSH_ENABLED === undefined
+      ? env.NODE_ENV !== "test"
+      : env.APP_PUSH_ENABLED === "true" || env.APP_PUSH_ENABLED === "1",
   ASSET_LOCAL_STORAGE_DIR: env.ASSET_LOCAL_STORAGE_DIR ?? ".data/assets",
   ASSET_S3_FORCE_PATH_STYLE:
     env.ASSET_S3_FORCE_PATH_STYLE === "true" || env.ASSET_S3_FORCE_PATH_STYLE === "1",
