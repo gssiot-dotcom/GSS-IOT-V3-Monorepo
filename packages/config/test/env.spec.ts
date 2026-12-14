@@ -42,6 +42,28 @@ describe("loadApiEnv", () => {
     ).toThrow();
   });
 
+  it("enables native app push outside tests unless explicitly disabled", () => {
+    const base = {
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/gss_iot_v3",
+      GSS_SUPER_ADMIN_EMAIL: "admin@example.com",
+      GSS_SUPER_ADMIN_PASSWORD: "change-this-super-admin-password",
+      JWT_ACCESS_SECRET: "test-only-access-secret-that-is-at-least-32-characters",
+      JWT_REFRESH_SECRET: "test-only-refresh-secret-that-is-at-least-32-characters",
+      MQTT_BROKER_URL: "mqtt://localhost:1883",
+      MQTT_TOPIC_BASE: "GSSIOT/test",
+    };
+
+    expect(loadApiEnv({ ...base, NODE_ENV: "development" }).APP_PUSH_ENABLED).toBe(true);
+    expect(loadApiEnv({ ...base, NODE_ENV: "test" }).APP_PUSH_ENABLED).toBe(false);
+    expect(
+      loadApiEnv({ ...base, APP_PUSH_ENABLED: "false", NODE_ENV: "development" }).APP_PUSH_ENABLED,
+    ).toBe(false);
+    expect(
+      loadApiEnv({ ...base, APP_PUSH_ENABLED: "true", NODE_ENV: "test" }).APP_PUSH_ENABLED,
+    ).toBe(true);
+    expect(() => loadApiEnv({ ...base, APP_PUSH_ENABLED: "yes" })).toThrow();
+  });
+
   it("treats Web Push as optional but requires the VAPID keys and subject together", () => {
     const base = {
       DATABASE_URL: "postgresql://user:pass@localhost:5432/gss_iot_v3",
